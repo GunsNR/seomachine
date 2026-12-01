@@ -654,9 +654,10 @@ privacy policy is still marked as not reviewed by counsel (ADR-013).
 
 ---
 
-## ADR-021 — Mobile apps as a native companion to the web product (proposed)
+## ADR-021 — Mobile apps as a native companion to the web product, US storefront first
 
-**Proposed, 2026-12-01.** Owner direction: ship on iOS and Android. Not yet
+**Accepted, 2026-12-01.** Owner direction: ship on iOS and Android, United States
+storefront first, paying through web checkout. Not yet
 built; nothing in this entry is a capability, and no public surface may mention
 mobile apps until the work exists and its phase allows the claim (§3.9, ADR-010).
 
@@ -682,8 +683,7 @@ prerequisite on both stores.
 *Rejected:* a separate native rewrite (two more codebases to keep truthful for
 one wedge customer); a pure web-view wrapper (4.2).
 
-**Open decision — how mobile users pay. This is why the entry is proposed.**
-Verified against Apple's live guidelines on 2026-12-01:
+**How mobile users pay.** Verified against Apple's live guidelines on 2026-12-01:
 
 - 3.1.1: unlocking features or subscriptions inside an iOS app requires Apple
   in-app purchase. On the **United States** storefront only, an app may include
@@ -699,14 +699,47 @@ Verified against Apple's live guidelines on 2026-12-01:
   hosting tools. An SEO platform is not on that list; an earlier assumption that
   it applied was wrong.
 
-The options, each a pricing and product decision reserved for the owner (§10):
-(a) add Apple and Google in-app purchase alongside Stripe, accepting store fees
-and two entitlement sources; (b) sell mobile access only through organisation
-contracts and rely on 3.1.3(c); (c) launch on the US storefront first with a link
-to web checkout, and resolve other storefronts later. Google Play's billing rules
-must be verified separately before any option is chosen. Until the decision is
-made, a mobile build contains no purchase UI, no pricing page and no upgrade
-prompts.
+Verified against Google's Play Console Help on 2026-12-01: the Payments policy
+(answer 9858738) forbids leading users to a non-Play payment method except
+through an enrolled program. The **external content links program for users in
+the US** (answer 16470497) is optional, limited to users in the United States and
+its territories, requires enrolment before any link is shown, and charges a Play
+service fee on purchases made through the link — listed as 10% for recurring
+subscriptions — with transaction reporting required from 1 October 2026.
+
+Three options were weighed, each a pricing decision reserved for the owner
+(§10): (a) Apple and Google in-app purchase alongside Stripe; (b) organisation
+contracts only, relying on 3.1.3(c); (c) the US storefront first, linking out to
+web checkout.
+
+**Decision: (c), chosen by the owner on 2026-12-01.** The cheapest pilot: one
+billing system (Stripe) and one source of entitlements, with other storefronts
+deferred until the US pilot shows demand.
+
+What (c) binds the build to:
+
+- Both store listings are made available in the United States only. Shipping a
+  web-checkout link into any other storefront would break Apple 3.1.1 and Google's
+  Payments policy.
+- iOS: a link or button to web checkout is permitted on the US storefront without
+  an entitlement. It opens the system browser on a domain we own.
+- Android: enrol in the US external content links program before the first
+  release that shows the link, integrate Google's external links APIs, and report
+  link-out transactions and pay the service fee as the program requires.
+- Entitlements still come only from the Stripe webhook (`lib/billing.ts`). The app
+  never grants a plan itself.
+- Any price shown in the app is generated from the same source as the web pricing
+  page, so the two cannot disagree.
+
+**Rejected.** (a) store fees on every subscription, plus a second entitlement
+source to reconcile against Stripe, before any mobile demand is proven. (b) does
+not fit self-serve signup, which 3.1.3(c) excludes as single-user sale.
+
+**What this does not settle.** Apple's commission position on US link-out
+purchases is not verified here and must be checked before launch; so must the
+exact Google fee table at enrolment time, since both are subject to ongoing
+litigation and policy change. Expanding beyond the US needs a new decision: in
+other storefronts the choice falls back to (a) or a region-specific entitlement.
 
 **Other submission blockers recorded on 2026-12-01.** Apple Developer Program and
 Google Play developer accounts do not exist yet (owner action; a new personal
