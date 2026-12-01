@@ -5,9 +5,16 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Menu, Phone, X } from 'lucide-react';
 import { NAV } from '@/content/site';
+import { marketingClaim } from '@/lib/capabilities';
+import { publicContact } from '@/lib/contact';
 import { cn } from '@/lib/utils';
-import { brand } from '../../../brand.config';
 import { Logo } from './Logo';
+
+/**
+ * The utility strip's sentence comes from the capability registry, not free
+ * text: marketingClaim() throws if the capability stops being sellable.
+ */
+const STRIP_CLAIM = marketingClaim('site_audit');
 
 export function Header() {
   const pathname = usePathname();
@@ -15,6 +22,8 @@ export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Null while brand.identityVerified is false (ADR-013).
+  const contact = publicContact();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -59,22 +68,22 @@ export function Header() {
         scrolled ? 'border-line shadow-[0_2px_16px_-8px_rgba(7,24,46,.28)]' : 'border-transparent',
       )}
     >
-      {/* Utility strip — the trust/contact bar SmartSites-style agency sites lead with. */}
+      {/*
+        Utility strip. It used to carry a review rating with no reviews behind
+        it, an engine list that included Google AI Mode, and a placeholder
+        phone number. Each broke docs/product-constitution.md (§3 invariants 8,
+        12 and 7/9, and ADR-013); tests/marketing-truth.test.ts now catches all
+        three.
+      */}
       <div className="hidden bg-navy text-white lg:block">
         <div className="container-x flex h-9 items-center justify-between text-[0.78rem]">
-          <p className="text-white/80">
-            Track your brand across ChatGPT, Perplexity, Claude, Gemini, Grok and Google AI Mode.
-          </p>
-          <div className="flex items-center gap-5">
-            <span className="flex items-center gap-1.5 text-white/80">
-              <span className="text-accent" aria-hidden="true">★★★★★</span>
-              4.9/5 from 380+ reviews
-            </span>
-            <a href={`tel:${brand.phone.replace(/[^+\d]/g, '')}`} className="flex items-center gap-1.5 font-semibold hover:text-brand-200">
+          <p className="text-white/80">{STRIP_CLAIM}</p>
+          {contact && (
+            <a href={`tel:${contact.tel}`} className="flex items-center gap-1.5 font-semibold hover:text-brand-200">
               <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-              {brand.phone}
+              {contact.phone}
             </a>
-          </div>
+          )}
         </div>
       </div>
 
@@ -208,9 +217,11 @@ export function Header() {
             <div className="mt-4 flex flex-col gap-2.5 pb-4">
               <Link href="/signup" className="btn btn-md btn-accent w-full">Start free trial</Link>
               <Link href="/login" className="btn btn-md btn-ghost w-full">Log in</Link>
-              <a href={`tel:${brand.phone.replace(/[^+\d]/g, '')}`} className="mt-1 text-center text-sm font-semibold text-brand">
-                {brand.phone}
-              </a>
+              {contact && (
+                <a href={`tel:${contact.tel}`} className="mt-1 text-center text-sm font-semibold text-brand">
+                  {contact.phone}
+                </a>
+              )}
             </div>
           </nav>
         </div>

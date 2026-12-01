@@ -1,12 +1,14 @@
 import Link from 'next/link';
 import { Mail, MapPin, Phone } from 'lucide-react';
 import { FOOTER_COLUMNS } from '@/content/site';
+import { publicContact } from '@/lib/contact';
 import { brand } from '../../../brand.config';
 import { LogoMark } from './Logo';
 
 export function Footer() {
   const year = new Date().getFullYear();
-  const tel = brand.phone.replace(/[^+\d]/g, '');
+  // Phone and address stay unpublished while brand.identityVerified is false (ADR-013).
+  const contact = publicContact();
 
   return (
     <footer className="bg-navy text-white/75">
@@ -41,22 +43,26 @@ export function Footer() {
             The AI search visibility platform. Get cited by answer engines, ranked by Google, and credited for the leads either one sends.
           </p>
           <address className="mt-5 space-y-2.5 not-italic text-[0.875rem]">
-            <a href={`tel:${tel}`} className="flex items-center gap-2.5 hover:text-white">
-              <Phone className="h-4 w-4 text-brand-300" aria-hidden="true" />
-              {brand.phone}
-            </a>
+            {contact && (
+              <a href={`tel:${contact.tel}`} className="flex items-center gap-2.5 hover:text-white">
+                <Phone className="h-4 w-4 text-brand-300" aria-hidden="true" />
+                {contact.phone}
+              </a>
+            )}
             <a href={`mailto:${brand.email}`} className="flex items-center gap-2.5 hover:text-white">
               <Mail className="h-4 w-4 text-brand-300" aria-hidden="true" />
               {brand.email}
             </a>
-            <span className="flex items-start gap-2.5">
-              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-300" aria-hidden="true" />
-              <span>
-                {brand.address.street}
-                <br />
-                {brand.address.city}, {brand.address.region} {brand.address.postalCode}
+            {contact && (
+              <span className="flex items-start gap-2.5">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-300" aria-hidden="true" />
+                <span>
+                  {contact.address.street}
+                  <br />
+                  {contact.address.city}, {contact.address.region} {contact.address.postalCode}
+                </span>
               </span>
-            </span>
+            )}
           </address>
         </div>
 
