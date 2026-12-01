@@ -82,6 +82,7 @@ export function Footer() {
           <div className="flex items-center gap-5">
             <Link href="/privacy" className="hover:text-white">Privacy</Link>
             <Link href="/terms" className="hover:text-white">Terms</Link>
+            <Link href="/account-deletion" className="hover:text-white">Delete account</Link>
             <Link href="/sitemap.xml" className="hover:text-white">Sitemap</Link>
           </div>
         </div>

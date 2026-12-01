@@ -5,7 +5,7 @@ import { getSession } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { getEntitlements } from '@/lib/plan';
 import { AccountExport } from './AccountExport';
-import { PasswordForm, ProfileForm } from './AccountForms';
+import { DeleteAccountForm, PasswordForm, ProfileForm } from './AccountForms';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,10 +13,11 @@ export default async function AccountPage() {
   const session = await getSession();
   if (!session) redirect('/login');
 
-  const [user, org, entitlements] = await Promise.all([
+  const [user, org, entitlements, memberCount] = await Promise.all([
     db.user.findUnique({ where: { id: session.id } }),
     db.organization.findUnique({ where: { id: session.orgId } }),
     getEntitlements(session.orgId),
+    db.membership.count({ where: { orgId: session.orgId } }),
   ]);
 
   if (!user || !org) redirect('/login');
@@ -50,6 +51,10 @@ export default async function AccountPage() {
           sub="Export anything, at any time — including after cancellation."
         >
           <AccountExport />
+        </Panel>
+
+        <Panel title="Delete account" sub="Permanently remove your account and its data.">
+          <DeleteAccountForm workspaceShared={memberCount > 1} />
         </Panel>
       </div>
     </>

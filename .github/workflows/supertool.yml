@@ -15,7 +15,13 @@ concurrency:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    # Pinned, not `ubuntu-latest`. The backup rehearsal runs the runner's own
+    # pg_dump/pg_restore against the postgres:16 service, and the client must
+    # match the server's major version. When `ubuntu-latest` moved to 26.04 its
+    # newer pg_dump began emitting `SET transaction_timeout`, which PostgreSQL 16
+    # rejects, and the restore failed on a change that touched no database code.
+    # Move this pin together with the service image below.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
 
     defaults:

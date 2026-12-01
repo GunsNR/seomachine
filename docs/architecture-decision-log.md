@@ -592,6 +592,165 @@ work.
 
 ---
 
+## ADR-020 — Account deletion is self-service, immediate, and stops billing first
+
+**Accepted, 2026-12-01.** `src/lib/account-deletion.ts`,
+`src/app/api/app/account/route.ts` (`DELETE`), `src/app/(marketing)/account-deletion/page.tsx`
+
+Until now the only way to delete an account was to email us, and the privacy
+policy said so. That blocks any mobile release: Apple guideline 5.1.1(v) states
+"If your app supports account creation, you must also offer account deletion
+within the app" (verified against the live guidelines page, 2026-12-01), and
+Google Play's account deletion policy requires the same plus a web route that
+works without the app. It was also a poor answer for a person who simply wants
+to leave.
+
+**Decision, in four parts.**
+
+*Deletion is a hard delete, not a flag.* A row that still holds someone's email
+after they asked for it to be removed has not been deleted. The user row goes;
+if they were their workspace's only member, the workspace goes too, and the
+existing `onDelete: Cascade` relations remove every project and everything under
+it. Three tables reference a workspace or project by id with no foreign key —
+`Job`, `ApiQuotaCounter`, `ApiKeyEvent` — and are cleared explicitly in the same
+transaction. `tests/account-deletion.test.ts` seeds a row in each and counts
+them afterwards, alongside a second tenant that must come through untouched.
+
+*Billing stops before anything is deleted, or nothing is deleted.* A chargeable
+subscription (`trialing`, `active`, `past_due`, `incomplete`, `unpaid`) is
+cancelled immediately in Stripe first. If that fails — or billing is not
+configured while a live subscription id exists — the request is refused and the
+account is left intact. The reverse order would leave someone being charged for
+a workspace they can no longer sign in to, with no route to the billing portal.
+The Stripe customer record is kept: payment and invoice history is a record the
+business must retain, and it lives with the processor, not in our database. The
+provider's error text is never surfaced or logged (§3.10).
+
+*A shared workspace survives its members leaving, but never loses its last
+owner.* A member who leaves is removed alone, and the workspace's subscription is
+not touched. The only owner of a workspace with other members is refused until
+someone else is made an owner. Invitations do not exist yet, so today every
+workspace has one member; the rule exists so that adding invitations cannot
+silently create an ownerless workspace.
+
+*Deletion is deliberate and rate-limited.* It requires the current password and
+the literal text `DELETE`. The password check is a guessing oracle like sign-in,
+so it is limited per account (5 per 15 minutes); a stolen session cannot
+brute-force its way to destroying the account. Any role may delete its own
+account. The route stays exempt from the role check in `tests/rbac.test.ts` for
+the same reason the password change is: it acts only on the caller.
+
+**Rejected.** A 30-day soft delete with a restore window — it keeps personal data
+after an explicit request to remove it, and the existing export already covers
+"I might want this later". Deleting the Stripe customer — removes financial
+records the business is obliged to keep. Email-only deletion — fails both stores.
+
+**What this does not settle.** Backups are not edited row by row; deleted data
+leaves a backup when that backup rotates out, and no production backup schedule
+is yet verified (Phase 2). Contact-form messages (`ContactInquiry`) are not
+linked to an account and are not removed automatically; the public page says
+so. `RateLimitCounter` keys are hashed or id-based and expire on their own. The
+privacy policy is still marked as not reviewed by counsel (ADR-013).
+
+---
+
+## ADR-021 — Mobile apps as a native companion to the web product, US storefront first
+
+**Accepted, 2026-12-01.** Owner direction: ship on iOS and Android, United States
+storefront first, paying through web checkout. Not yet
+built; nothing in this entry is a capability, and no public surface may mention
+mobile apps until the work exists and its phase allows the claim (§3.9, ADR-010).
+
+The roadmap already places "mobile approval and reporting are first-class" in
+`phase-5`. This entry records how the apps should be built, and what blocks
+submission, so that work starts from verified store rules instead of memory.
+
+**Direction.**
+
+*A Capacitor shell around the existing Next.js product, plus native features.*
+The product is server-rendered with a database behind it, so the shell loads the
+hosted app rather than a static export. A shell that only does that is the
+textbook Apple 4.2 rejection ("Minimum Functionality" — an app must offer more
+than a repackaged website). The first submission therefore needs features a
+browser tab does not give: push notifications for ranking and AI visibility
+changes, biometric sign-in, one-tap approval of actions, and offline access to
+the most recent report. Those are the `phase-5` mobile criterion, not additions
+to it.
+
+*Account deletion is in-app.* Delivered by ADR-020; it is a submission
+prerequisite on both stores.
+
+*Rejected:* a separate native rewrite (two more codebases to keep truthful for
+one wedge customer); a pure web-view wrapper (4.2).
+
+**How mobile users pay.** Verified against Apple's live guidelines on 2026-12-01:
+
+- 3.1.1: unlocking features or subscriptions inside an iOS app requires Apple
+  in-app purchase. On the **United States** storefront only, an app may include
+  buttons or links to purchase on the web without an entitlement.
+- 3.1.3(c) Enterprise Services: an app "only sold directly by you to
+  organizations or groups for their employees or students" may give access to
+  previously purchased subscriptions; "consumer, single user, or family sales
+  must use in-app purchase." Self-serve signup is single-user sale, so this does
+  not cover the product as it stands.
+- 3.1.3(b) Multiplatform Services allows access to web-bought subscriptions only
+  if those items are *also* available as in-app purchases.
+- 3.1.3(f) Free Stand-alone Apps is limited to VoIP, cloud storage, email and web
+  hosting tools. An SEO platform is not on that list; an earlier assumption that
+  it applied was wrong.
+
+Verified against Google's Play Console Help on 2026-12-01: the Payments policy
+(answer 9858738) forbids leading users to a non-Play payment method except
+through an enrolled program. The **external content links program for users in
+the US** (answer 16470497) is optional, limited to users in the United States and
+its territories, requires enrolment before any link is shown, and charges a Play
+service fee on purchases made through the link — listed as 10% for recurring
+subscriptions — with transaction reporting required from 1 October 2026.
+
+Three options were weighed, each a pricing decision reserved for the owner
+(§10): (a) Apple and Google in-app purchase alongside Stripe; (b) organisation
+contracts only, relying on 3.1.3(c); (c) the US storefront first, linking out to
+web checkout.
+
+**Decision: (c), chosen by the owner on 2026-12-01.** The cheapest pilot: one
+billing system (Stripe) and one source of entitlements, with other storefronts
+deferred until the US pilot shows demand.
+
+What (c) binds the build to:
+
+- Both store listings are made available in the United States only. Shipping a
+  web-checkout link into any other storefront would break Apple 3.1.1 and Google's
+  Payments policy.
+- iOS: a link or button to web checkout is permitted on the US storefront without
+  an entitlement. It opens the system browser on a domain we own.
+- Android: enrol in the US external content links program before the first
+  release that shows the link, integrate Google's external links APIs, and report
+  link-out transactions and pay the service fee as the program requires.
+- Entitlements still come only from the Stripe webhook (`lib/billing.ts`). The app
+  never grants a plan itself.
+- Any price shown in the app is generated from the same source as the web pricing
+  page, so the two cannot disagree.
+
+**Rejected.** (a) store fees on every subscription, plus a second entitlement
+source to reconcile against Stripe, before any mobile demand is proven. (b) does
+not fit self-serve signup, which 3.1.3(c) excludes as single-user sale.
+
+**What this does not settle.** Apple's commission position on US link-out
+purchases is not verified here and must be checked before launch; so must the
+exact Google fee table at enrolment time, since both are subject to ongoing
+litigation and policy change. Expanding beyond the US needs a new decision: in
+other storefronts the choice falls back to (a) or a region-specific entitlement.
+
+**Other submission blockers recorded on 2026-12-01.** Apple Developer Program and
+Google Play developer accounts do not exist yet (owner action; a new personal
+Play account must also complete a 12-tester, 14-day closed test). iOS builds need
+macOS and Xcode or a hosted build service. Reviewers need a demo account backed
+by measured data, never seeded or simulated rows (§3.2, Apple 2.3). The age-rating
+questionnaire and the 2027 US state age-assurance laws must be reviewed before
+the first submission.
+
+---
+
 ## How to add an ADR
 
 Append. Never edit an accepted decision in place — supersede it with a new entry
