@@ -1,6 +1,7 @@
 import { Mail, MapPin, Phone } from 'lucide-react';
 import { Section } from '@/components/marketing/Section';
 import { JsonLd } from '@/components/JsonLd';
+import { publicContact } from '@/lib/contact';
 import { breadcrumbSchema, pageMetadata } from '@/lib/metadata';
 import { brand } from '../../../../brand.config';
 import { ContactForm } from './ContactForm';
@@ -12,7 +13,8 @@ export const metadata = pageMetadata({
 });
 
 export default function ContactPage() {
-  const tel = brand.phone.replace(/[^+\d]/g, '');
+  // Phone and address stay unpublished while brand.identityVerified is false (ADR-013).
+  const contact = publicContact();
   return (
     <>
       <JsonLd data={breadcrumbSchema([{ name: 'Home', path: '/' }, { name: 'Contact', path: '/contact' }])} />
@@ -36,17 +38,19 @@ export default function ContactPage() {
           <div>
             <h2 className="text-display-sm">Other ways to reach us</h2>
             <dl className="mt-7 space-y-6">
-              <div className="flex items-start gap-4">
-                <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-light text-brand">
-                  <Phone className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <div>
-                  <dt className="font-heading text-[0.95rem] font-bold text-ink">Phone</dt>
-                  <dd className="mt-0.5">
-                    <a href={`tel:${tel}`} className="text-[0.9375rem] text-body hover:text-brand">{brand.phone}</a>
-                  </dd>
+              {contact && (
+                <div className="flex items-start gap-4">
+                  <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-light text-brand">
+                    <Phone className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <dt className="font-heading text-[0.95rem] font-bold text-ink">Phone</dt>
+                    <dd className="mt-0.5">
+                      <a href={`tel:${contact.tel}`} className="text-[0.9375rem] text-body hover:text-brand">{contact.phone}</a>
+                    </dd>
+                  </div>
                 </div>
-              </div>
+              )}
               <div className="flex items-start gap-4">
                 <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-light text-brand">
                   <Mail className="h-5 w-5" aria-hidden="true" />
@@ -58,18 +62,20 @@ export default function ContactPage() {
                   </dd>
                 </div>
               </div>
-              <div className="flex items-start gap-4">
-                <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-light text-brand">
-                  <MapPin className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <div>
-                  <dt className="font-heading text-[0.95rem] font-bold text-ink">Office</dt>
-                  <dd className="mt-0.5 text-[0.9375rem] leading-relaxed text-body">
-                    {brand.address.street}<br />
-                    {brand.address.city}, {brand.address.region} {brand.address.postalCode}
-                  </dd>
+              {contact && (
+                <div className="flex items-start gap-4">
+                  <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-light text-brand">
+                    <MapPin className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <dt className="font-heading text-[0.95rem] font-bold text-ink">Office</dt>
+                    <dd className="mt-0.5 text-[0.9375rem] leading-relaxed text-body">
+                      {contact.address.street}<br />
+                      {contact.address.city}, {contact.address.region} {contact.address.postalCode}
+                    </dd>
+                  </div>
                 </div>
-              </div>
+              )}
             </dl>
           </div>
 

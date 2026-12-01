@@ -1,5 +1,15 @@
 import { ImageResponse } from 'next/og';
+import { type CapabilityId, marketingClaim, planFeatureLabel } from '@/lib/capabilities';
 import { brand } from '../../brand.config';
+
+/**
+ * Chips on the card. They used to list answer engines, including Google AI
+ * Mode, which is not measurable; planFeatureLabel() throws for anything not
+ * sellable, so this list cannot drift into a claim the registry disallows.
+ */
+const OG_CAPABILITIES: CapabilityId[] = [
+  'site_audit', 'geo_scoring', 'content_briefs', 'keyword_research', 'wordpress_publishing',
+];
 
 export const runtime = 'nodejs';
 export const alt = `${brand.name} — AI Search Visibility & SEO Platform`;
@@ -48,12 +58,12 @@ export default function OpenGraphImage() {
             Get ranked by Google.
           </div>
           <div style={{ fontSize: 27, color: 'rgba(255,255,255,.72)', marginTop: 26, maxWidth: 900 }}>
-            Track your brand across ChatGPT, Perplexity, Claude, Gemini, Grok and Google AI Mode.
+            {marketingClaim('site_audit')}
           </div>
         </div>
 
         <div style={{ display: 'flex', gap: 12 }}>
-          {['ChatGPT', 'Perplexity', 'Claude', 'Gemini', 'Grok', 'Google AI Mode'].map((n) => (
+          {OG_CAPABILITIES.map((id) => planFeatureLabel(id)).map((n) => (
             <div
               key={n}
               style={{
