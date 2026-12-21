@@ -31,9 +31,10 @@ Invoke skills by name (`/name` in Claude Code, `$name` in Codex). Plugin skills 
 | **Logo or brand identity** | `logo-design` -> `brand` (voice, guidelines) -> `banner-design` (assets, if asked) | Use `design` only for identity programs or mockups. Check any new name for trademarks. |
 | **SEO audit of a site** | `claude-seo:seo` (`/seo audit`) -> `seo-audit` -> `schema-markup` (if schema gaps) | For paid or local focus add `claude-seo:seo-local`. Fallback: `seo-audit`. Prefer Ahrefs data over Semrush when a connector is available. |
 | **SEO and CRO combined, with SERP and hero rebuild** | `seo-cro-orchestrator` | It is itself an orchestrator; call it instead of rebuilding its chain. |
+| **Open creative choices: slogans, names, headlines, taglines, concepts, posters, "too generic"** | `antialgorithm` -> then the matching domain skill (`copywriting`, `logo-design`, `brand`, `social-creative-designer`, `impeccable`) | Run it first so the idea is not the average pick, then hand the chosen direction to the domain skill. Skip it for fixed-form text (README, commit message, release notes, store page) and for choices the user already made. Fallback: none; plain prompting. |
 | **Write or update SEO content** | `/research` -> `/write` -> `/optimize` (seomachine commands) or `content-strategy` -> `copywriting` -> `copy-editing` | Fallback outside seomachine: `searchfit-seo:*` or `claude-seo:seo-content`. |
 | **Programmatic or location pages** | `programmatic-seo` -> `schema-markup` -> `seo-audit` | |
-| **Social posts and creative** | `content-style-synthesizer` -> `social-creative-designer` or `social-content` -> `repurpose` | |
+| **Social posts and creative** | `antialgorithm` (hooks and angles) -> `content-style-synthesizer` -> `social-creative-designer` or `social-content` -> `repurpose` | |
 | **Research a topic or competitor** | `last30days` (recent community signal) -> `deep-research` (long report) | For competitor pages: `competitor-alternatives`. |
 | **Turn a video into something** | `video-to-skill` (transcript, then skill or plan) -> `skill-creator` / `writing-skills` (polish) | To analyze a video's hooks or moments: `watch-video`. To copy a video's style: `video-style-recreator`. |
 | **Build a skill from examples** | `reverse-engineer-output` -> `skill-creator` / `writing-skills` -> test on one real case | |
@@ -50,6 +51,7 @@ Invoke skills by name (`/name` in Claude Code, `$name` in Codex). Plugin skills 
 - **Cap the group at 5 skills.** Each installed skill costs context. If the task needs more, split it into two passes and save a file between them.
 - **Process before domain.** Planning, TDD and verification wrap a domain skill; they do not replace it.
 - **Do not chain a skill after itself** or run an orchestrator inside an orchestrator. `seo-cro-orchestrator` and this skill both route; pick one.
+- **Ideas before polish.** For open-ended creative work, run `antialgorithm` on the idea, angle or name first, then the domain skill on the wording. Do not apply it again to the wording pass when a style-guide skill (`content-style-synthesizer`, `copy-editing`) is already setting the voice: one brain per pass.
 - If two skills disagree, follow the one closer to the task and say which you followed.
 
 ## Output format
@@ -64,7 +66,7 @@ When asked for a plan or recommendation, use: Decision / Recommendation; Why (3 
 - Skipping the closing proof step.
 - Letting an orchestrator hide a risky action: the gates in step 5 always apply.
 
-Last verified: 2026-11-03 against the skills installed that day. When a new skill or stack is installed, add its row here.
+Last verified: 2026-12-21 against the skills installed that day (added `antialgorithm`). When a new skill or stack is installed, add its row here.
 
 ## Open questions
 
