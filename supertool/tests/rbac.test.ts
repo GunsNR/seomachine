@@ -141,8 +141,10 @@ describe('every mutating dashboard route declares a permission', () => {
           /can\(session\.role, '[a-z]+:[a-z]+'\)/.test(source) ||
           /assertCan\(/.test(source);
 
-        // The account route changes only the caller's own password, which is
-        // authenticated by the current password rather than by role.
+        // The account route acts only on the caller's own account — profile,
+        // password, and deletion — and the destructive actions are
+        // authenticated by the current password rather than by role. Any role
+        // may delete itself; tests/account-deletion.test.ts covers the rest.
         if (path.startsWith('account/')) continue;
 
         if (!guarded) offenders.push(`${path} (${method})`);

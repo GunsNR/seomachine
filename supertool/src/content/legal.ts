@@ -2,7 +2,7 @@ import { brand } from '../../brand.config';
 
 export interface LegalSection { heading: string; body: string[] }
 
-export const PRIVACY_UPDATED = '2026-08-01';
+export const PRIVACY_UPDATED = '2026-12-01';
 export const TERMS_UPDATED = '2026-08-01';
 
 export const PRIVACY: LegalSection[] = [
@@ -49,7 +49,8 @@ export const PRIVACY: LegalSection[] = [
     body: [
       'Project data is retained while your account is active. After cancellation we keep it for 30 days so you can reactivate, then delete it permanently.',
       'You can export everything — prompts, checks, rankings, audits, articles — as CSV or JSON at any time, including after cancellation.',
-      'You can request immediate deletion by emailing ' + brand.email + ' and we will action it within 30 days.',
+      'You can delete your account yourself, immediately, from Account → Delete account in the app. That removes your login and, if nobody else belongs to your workspace, the workspace and all of its project data. Any active subscription is cancelled first. The full detail is on our Account deletion page.',
+      'You can also request deletion by emailing ' + brand.email + ' and we will action it within 30 days.',
     ],
   },
   {
@@ -133,6 +134,52 @@ export const TERMS: LegalSection[] = [
     body: [
       'Either party may end this agreement at any time. On termination you can export your data for 30 days.',
       `We may update these terms; material changes are notified by email at least 30 days in advance. Questions go to ${brand.email}.`,
+    ],
+  },
+];
+
+export const ACCOUNT_DELETION_UPDATED = '2026-12-01';
+
+/**
+ * The public account deletion page (ADR-020). Google Play requires a web route
+ * where a person can request deletion without installing the app, so this must
+ * stay reachable without signing in.
+ */
+export const ACCOUNT_DELETION: LegalSection[] = [
+  {
+    heading: 'Delete your account yourself',
+    body: [
+      `Sign in to ${brand.name}, open Account, and use Delete account at the bottom of the page. Enter your password and type DELETE to confirm.`,
+      'Deletion happens immediately.',
+      'If you have forgotten your password, reset it from the sign-in page first, then delete your account.',
+    ],
+  },
+  {
+    heading: 'If you cannot sign in',
+    body: [
+      'Send a request through our contact form, using the email address on your account, and say that you want your account deleted. We will confirm the request with that address before deleting anything, and action it within 30 days.',
+    ],
+  },
+  {
+    heading: 'What is deleted',
+    body: [
+      'Your login, name, email address, password and active sessions.',
+      'If nobody else belongs to your workspace: the workspace and every project in it — tracked keywords and rankings, prompts and answer engine checks, measurement runs, site audits, briefs and articles, backlinks, leads, site connections and API keys.',
+      'If your workspace has other members, it stays with them and only your own account is removed. If you are its only owner, make another member an owner first.',
+    ],
+  },
+  {
+    heading: 'What is kept, and why',
+    body: [
+      'Any active subscription is cancelled before deletion, so you are not charged again. Our payment processor keeps its own records of past payments and invoices, which businesses are required to retain for tax and accounting purposes.',
+      'Messages you sent through our contact form are stored separately from your account and are not removed by account deletion. Ask in your request if you want those removed too.',
+      'Backup copies are not edited one by one. Data in a backup is removed when that backup is rotated out.',
+    ],
+  },
+  {
+    heading: 'Before you delete',
+    body: [
+      'Deletion cannot be undone. Export anything you want to keep — prompts, checks, rankings, audits and articles are all available as CSV or JSON from the app.',
     ],
   },
 ];
