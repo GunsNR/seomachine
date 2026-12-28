@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { CAPABILITIES, CAPABILITY_IDS, isSellable } from '@/lib/capabilities';
+import { publicContact } from '@/lib/contact';
+import { brand } from '../brand.config';
 
 /**
  * A standing guard against fabricated proof and withdrawn capabilities
@@ -24,6 +26,12 @@ const SCANNED_DIRS = [
   join(SRC, 'app/(marketing)'),
 ];
 
+/**
+ * Public copy that lives outside the directories above. The Open Graph image
+ * is attached to every shared link, so its text is as public as the hero.
+ */
+const SCANNED_FILES = [join(SRC, 'app/opengraph-image.tsx')];
+
 function walk(dir: string): string[] {
   const out: string[] = [];
   for (const entry of readdirSync(dir)) {
@@ -43,7 +51,7 @@ function strip(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^\s*\/\/.*$/gm, ' ');
 }
 
-const FILES = SCANNED_DIRS.flatMap(walk).map((path) => ({
+const FILES = [...SCANNED_DIRS.flatMap(walk), ...SCANNED_FILES].map((path) => ({
   path: relative(SRC, path),
   text: strip(readFileSync(path, 'utf8')),
 }));
@@ -66,7 +74,69 @@ const BANNED: Array<{ pattern: RegExp; why: string }> = [
   { pattern: /all six (answer )?engines|all 6 (answer )?engines|six answer engines/i, why: 'Only five surfaces are measurable, and only those with a configured credential.' },
   { pattern: /5-minute (wordpress )?setup|five minutes, no code/i, why: 'The plugin has never been installed on a live WordPress site from this codebase.' },
   { pattern: /Half your buyers/i, why: 'Unsourced statistic presented as fact.' },
+  { pattern: /\b[0-5]\.\d\s*\/\s*5\b|\b[0-5](\.\d)?\s+out of\s+5\b/i, why: 'A rating out of five asserts reviews that do not exist.' },
+  { pattern: /\d[\d,.]*\s*k?\+?\s+(?:[\w-]+\s+){0,2}(reviews|ratings)\b/i, why: 'There are no reviews. A review count is fabricated proof.' },
+  { pattern: /[★⭐]/, why: 'Star glyphs present a rating, and there are no reviews to rate.' },
 ];
+
+/**
+ * The sentence around each match of `pattern`, so a rule can judge a claim in
+ * its own context rather than by whether a disclaimer exists somewhere else in
+ * the same file. Boundaries are sentence punctuation, quotes and JSX tag
+ * edges; line breaks are not, because JSX text wraps across lines.
+ */
+function sentencesMentioning(text: string, pattern: RegExp): string[] {
+  const global = new RegExp(pattern.source, pattern.flags.replace('g', '') + 'g');
+  return [...text.matchAll(global)].map((m) => {
+    const at = m.index ?? 0;
+    const start = Math.max(...['.', '!', '?', '>', '"', "'", '`'].map((c) => text.lastIndexOf(c, at - 1))) + 1;
+    const ends = ['.', '!', '?', '<', '"', '`']
+      .map((c) => text.indexOf(c, at + m[0].length))
+      .filter((i) => i !== -1);
+    return text.slice(start, ends.length ? Math.min(...ends) : undefined).replace(/\s+/g, ' ').trim();
+  });
+}
+
+/** True when a sentence says the thing it names is not available. */
+const NEGATED = /\b(not|no|never|cannot|unavailable|without)\b|n['’]t\b/i;
+
+describe('Google AI Mode is never presented as tracked', () => {
+  it('names Google AI Mode only in a sentence that says it is not measured', () => {
+    // §3 invariant 12: Google AI Mode stays unavailable until it can be
+    // measured compliantly. A Gemini completion is not Google AI Mode.
+    const offenders = FILES.flatMap((f) =>
+      sentencesMentioning(f.text, /Google AI Mode/).filter((s) => !NEGATED.test(s)).map((s) => `${f.path}: "${s}"`),
+    );
+    expect(offenders, 'Google AI Mode is unavailable (constitution §3.12).').toEqual([]);
+  });
+});
+
+describe('unverified contact details stay unpublished (ADR-013)', () => {
+  it('reads phone and address only through publicContact()', () => {
+    // publicContact() returns null while brand.identityVerified is false, so a
+    // component cannot render a placeholder number by forgetting the check.
+    const offenders = FILES.filter((f) => /\bbrand\.(phone|address)\b/.test(f.text)).map((f) => f.path);
+    expect(offenders, 'Use publicContact() from @/lib/contact.').toEqual([]);
+  });
+
+  it('builds tel: links only from publicContact()', () => {
+    const offenders = FILES.filter((f) => /tel:/.test(f.text) && !/publicContact\(/.test(f.text)).map((f) => f.path);
+    expect(offenders).toEqual([]);
+  });
+
+  it('never hard-codes the placeholder phone number or street address', () => {
+    const digits = brand.phone.replace(/\D/g, '').slice(-10);
+    const phone = new RegExp(digits.split('').join('[^\\d\\n]{0,3}'));
+    const offenders = FILES.filter((f) => phone.test(f.text) || f.text.includes(brand.address.street)).map((f) => f.path);
+    expect(offenders).toEqual([]);
+  });
+
+  it('publicContact() withholds every field while identity is unverified', () => {
+    expect(publicContact(false)).toBeNull();
+    expect(publicContact(true)).toMatchObject({ phone: brand.phone, address: brand.address });
+    expect(publicContact()).toEqual(brand.identityVerified ? publicContact(true) : null);
+  });
+});
 
 /**
  * Phrases that may appear only in a sentence that says the thing is *not*
@@ -130,5 +200,11 @@ describe('the registry is reachable from the pricing surface', () => {
     const pricingTable = FILES.find((f) => f.path.endsWith('PricingTable.tsx'));
     expect(pricingTable).toBeTruthy();
     expect(pricingTable!.text).toContain('planFeatureLabel');
+  });
+
+  it('takes the header utility strip claim from marketingClaim rather than free text', () => {
+    const header = FILES.find((f) => f.path === 'components/site/Header.tsx');
+    expect(header).toBeTruthy();
+    expect(header!.text).toContain('marketingClaim(');
   });
 });

@@ -1,4 +1,8 @@
+import { publicContact } from '@/lib/contact';
 import { brand } from '../../brand.config';
+
+// Postal address stays unpublished while brand.identityVerified is false (ADR-013).
+const contact = publicContact();
 
 export interface LegalSection { heading: string; body: string[] }
 
@@ -70,7 +74,9 @@ export const PRIVACY: LegalSection[] = [
     heading: 'Changes and contact',
     body: [
       'If we change this policy materially we will notify account holders by email before the change takes effect.',
-      `Questions go to ${brand.email}, or ${brand.address.street}, ${brand.address.city}, ${brand.address.region} ${brand.address.postalCode}.`,
+      contact
+        ? `Questions go to ${brand.email}, or ${contact.address.street}, ${contact.address.city}, ${contact.address.region} ${contact.address.postalCode}.`
+        : `Questions go to ${brand.email}.`,
     ],
   },
 ];

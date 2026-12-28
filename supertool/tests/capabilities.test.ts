@@ -6,6 +6,7 @@ import {
   CAPABILITY_IDS,
   SELLABLE_STATUSES,
   isSellable,
+  marketingClaim,
   planFeatureLabel,
 } from '@/lib/capabilities';
 import { PRICING, PRICING_DISCLOSURE } from '@/content/site';
@@ -50,6 +51,15 @@ describe('capability registry', () => {
     expect(() => planFeatureLabel('byo_provider_keys')).toThrow();
     expect(() => planFeatureLabel('google_ai_mode')).toThrow();
     expect(planFeatureLabel('site_audit')).toBe(CAPABILITIES.site_audit.label);
+  });
+
+  it('refuses to render a marketing claim for anything not sellable', () => {
+    for (const id of CAPABILITY_IDS) {
+      if (isSellable(id)) expect(marketingClaim(id)).toBe(CAPABILITIES[id].marketingLanguage);
+      else expect(() => marketingClaim(id), id).toThrow(id);
+    }
+    expect(() => marketingClaim('ai_visibility_tracking')).toThrow();
+    expect(() => marketingClaim('google_ai_mode')).toThrow();
   });
 
   it('records the withdrawn capabilities that used to be advertised', () => {

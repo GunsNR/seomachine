@@ -10,12 +10,15 @@ import { ServiceGrid } from '@/components/marketing/ServiceGrid';
 import { StatBar } from '@/components/marketing/StatBar';
 import { JsonLd } from '@/components/JsonLd';
 import { FAQS } from '@/content/site';
+import { marketingClaim } from '@/lib/capabilities';
 import { faqSchema, pageMetadata, softwareApplicationSchema } from '@/lib/metadata';
 
 export const metadata = pageMetadata({
   title: 'AI Search Visibility & SEO Platform',
-  description:
-    'Track your brand across ChatGPT, Perplexity, Claude, Gemini, Grok and Google AI Mode. Write content built to be cited, publish it to WordPress in one click, and attribute every lead it earns.',
+  // Generated from the capability registry: the previous free-text description
+  // claimed Google AI Mode tracking, content generation and lead attribution,
+  // none of which is sellable.
+  description: `${marketingClaim('site_audit')} ${marketingClaim('content_briefs')}`,
   path: '/',
   keywords: [
     'AI search visibility', 'generative engine optimization', 'GEO platform',

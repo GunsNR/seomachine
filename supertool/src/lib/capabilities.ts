@@ -350,6 +350,24 @@ export function planFeatureLabel(id: CapabilityId, detail?: string): string {
   return detail ? `${CAPABILITIES[id].label} — ${detail}` : CAPABILITIES[id].label;
 }
 
+/**
+ * The registry's permitted public sentence for a capability, for use as
+ * marketing copy (a header strip, a meta description, an Open Graph image).
+ *
+ * Throws for a capability that is not sellable. The marketingLanguage of a
+ * non-sellable capability is a disclaimer, not a claim, so rendering it as a
+ * promotional line would be wrong either way; failing the build is the honest
+ * outcome.
+ */
+export function marketingClaim(id: CapabilityId): string {
+  if (!isSellable(id)) {
+    throw new Error(
+      `Capability "${id}" has status "${CAPABILITIES[id].status}" and cannot be used as a marketing claim.`,
+    );
+  }
+  return CAPABILITIES[id].marketingLanguage;
+}
+
 /** Statuses that must never be rendered on a public marketing surface as a feature. */
 export function isPubliclyClaimable(id: CapabilityId): boolean {
   return isSellable(id);
